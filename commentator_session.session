@@ -1,9 +1,0 @@
-from pyrogram import Client
-
-API_ID = 34936024      # <-- сюди свій API_ID
-API_HASH = "21a39657a36c7e21443fcd5db71aa51c"   
- # <-- сюди свій API_HASH
-
-with Client("my_account", api_id=API_ID, api_hash=API_HASH) as app:
-    print("\nSESSION_STRING:\n")
-    print(app.export_session_string())
