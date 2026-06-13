@@ -20,11 +20,18 @@ TARGET_CHANNELS = ["itc_ua", "playua", "gamedev_dou", "rozetka_games", "OLDboiUA
 # Ініціалізація безкоштовного ШІ Gemini
 gemini_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-# Ініціалізація Рекламного Юзер-бота
+# Завантажуємо згенеровану текстову сесію з налаштувань хостингу
+session_str = os.getenv("SESSION_STRING")
+
+if not session_str:
+    logging.error("❌ КРИТИЧНА ПОМИЛКА: SESSION_STRING не знайдено у змінних на Railway!")
+
+# Ініціалізація Рекламного Юзер-бота через текстову сесію (без створення файлів)
 app = Client(
     name="commentator_session",
     api_id=int(os.getenv("API_ID", 0)),
-    api_hash=os.getenv("API_HASH", "")
+    api_hash=os.getenv("API_HASH", ""),
+    session_string=session_str
 )
 
 def generate_sh_comment(post_text: str) -> str:
