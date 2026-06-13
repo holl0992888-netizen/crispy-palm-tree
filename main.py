@@ -6,13 +6,15 @@ from google import genai
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-# Налаштування логів для контролю реклами
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - [%(levelname)s] - %(message)s")
+# Налаштування логів для повного контролю просування
+logging.basicConfig(
+    level=logging.INFO, 
+    format="%(asctime)s - [%(levelname)s] - %(message)s"
+)
 
 load_dotenv()
 
-# СПИСОК КАНАЛІВ-ДОНОРІВ: де бот буде ловити пости та писати коментарі.
-# Сюди вписані великі українські ігрові та ІТ канали. Можна міняти.
+# СПИСОК КАНАЛІВ-ДОНОРІВ: де бот ловить пости та пише коментарі.
 TARGET_CHANNELS = ["itc_ua", "playua", "gamedev_dou", "rozetka_games", "OLDboiUA"]
 
 # Ініціалізація безкоштовного ШІ Gemini
@@ -37,10 +39,11 @@ def generate_sh_comment(post_text: str) -> str:
     1. Він має бути строго по темі поста (ігри, залізо, новини).
     2. Довжина: максимум 1-2 коротких речення.
     3. НЕ пиши прямого спаму на кшталт "підпишіться на мій канал". Пиши так цікаво, щоб люди 
-       самі клікали на твій профіль (а в профілі у нас стоїть посилання на канал "Ігри Цін").
+       самі клікали на твій профіль (а в профілі у нас стоїть посилання на канал "Ігри Цін" @hhh_play).
     4. Мова: природна, розмовна українська мова без русизмів.
     """
     try:
+        # Чітка і стабільна робота з моделлю gemini-2.5-flash
         response = gemini_client.models.generate_content(
             model='gemini-2.5-flash',
             contents=prompt,
@@ -61,16 +64,16 @@ async def new_post_listener(client: Client, message: Message):
         
     logging.info(f"📣 Вийшов новий пост у каналі: {message.chat.username}. Готуємо ШІ-коментар...")
 
-    # Чекаємо 20 секунд, щоб коментар виглядав природно, а не як миттєвий спам робота
+    # Чекаємо 20 секунд для природності, щоб коментар не виглядав як миттєвий спам робота
     await asyncio.sleep(20)
 
-    # Генеруємо коментар через Gemini
+    # Генеруємо коментар через Gemini 2.5 Flash
     comment = generate_sh_comment(post_text)
     if not comment:
         return
 
     try:
-        # Юзер-бот автоматично пише коментар під постом
+        # Юзер-бот автоматично пише коментар під постом через офіційний метод відповіді
         await client.send_message(
             chat_id=message.chat.id,
             text=comment,
@@ -80,6 +83,21 @@ async def new_post_listener(client: Client, message: Message):
     except Exception as e:
         logging.error(f"❌ Не вдалося відправити коментар: {e}")
 
+async def start_application():
+    """
+    Правильний асинхронний запуск клієнта Telegram без конфліктів петлі подій.
+    """
+    logging.info("🤖 Авторизація та запуск клієнта Telegram...")
+    async with app:
+        logging.info("🕵️ ШІ-Коментатор успішно підключився до мережі! Слухаємо канали...")
+        # Тримаємо додаток активним у фоні
+        while True:
+            await asyncio.sleep(3600)
+
 if __name__ == "__main__":
-    logging.info("🚀 Запуск автономного ШІ-Коментатора...")
-    app.run()
+    logging.info("🚀 Запуск безкоштовного автономного ШІ-Коментатора на Railway...")
+    try:
+        # Запуск через чистий асинхронний цикл Python
+        asyncio.run(start_application())
+    except (KeyboardInterrupt, SystemExit):
+        logging.info("🛑 Роботу ШІ-Коментатора зупинено.")
